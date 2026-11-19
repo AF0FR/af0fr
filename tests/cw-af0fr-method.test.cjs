@@ -10,6 +10,8 @@ const compile = (file) => ts.transpileModule(fs.readFileSync(path.join(root, fil
 }).outputText;
 const methodExports = {};
 vm.runInNewContext(compile('src/app/pages/cw/af0fr-method.ts'), { exports: methodExports });
+const callsignExports = {};
+vm.runInNewContext(compile('src/app/pages/cw/contest-callsigns.ts'), { exports: callsignExports });
 const allVoice = Object.fromEntries(Object.keys(methodExports.DEFAULT_METHOD_VOICE_OPTIONS).map(key => [key, true]));
 const componentCode = compile('src/app/pages/cw/af0fr_cw_qso.page.ts');
 
@@ -48,7 +50,7 @@ function createPage() {
     const window = { AudioContext, setTimeout: schedule, setInterval: schedule, clearTimeout: (id) => timers.delete(id), clearInterval: (id) => timers.delete(id) };
     vm.runInNewContext(componentCode, {
         exports,
-        require: (name) => name === './af0fr-method' ? methodExports : new Proxy({}, {
+        require: (name) => name === './af0fr-method' ? methodExports : name === './contest-callsigns' ? callsignExports : new Proxy({}, {
             get: (_, key) => ['Component', 'ViewChild', 'HostListener'].includes(key) ? decorator : {},
         }),
         window, URL, document: { baseURI: 'https://example.test/' },
@@ -70,6 +72,17 @@ function createPage() {
 }
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test('the Callsigns drill draws each prompt from the dated contest pool', () => {
+    const { page } = createPage();
+    const pool = new Set(callsignExports.contestCallsigns);
+    assert.equal(pool.size, 4096);
+    page.selectContent('callsigns');
+    page.newExercise(false);
+    const callsigns = page.exercise.split(' ');
+    assert.equal(callsigns.length, page.groupCount);
+    assert.ok(callsigns.every((callsign) => pool.has(callsign)));
+});
 
 test('restoring Instant characters plays a single character and keeps timed streams intact', () => {
     const { page } = createPage();

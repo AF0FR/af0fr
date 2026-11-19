@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 import { CwWorkspaceView, TrainerHeader } from './trainer-header/trainer-header.component';
 import { CwCheatSheetComponent } from './cw-cheat-sheet/cw-cheat-sheet.component';
 import { standardCq, standardExchange } from './cw-protocol';
+import { contestCallsigns } from './contest-callsigns';
 import { AF0FR_PHASES, AF0FR_SPEEDS, MethodPosition, MethodSpeed, MethodVoiceOptions, MethodPlaybackStep, DEFAULT_METHOD_VOICE_OPTIONS, METHOD_PAUSE_SECONDS, buildMethodSteps, nextMethodPosition, previousMethodPosition } from './af0fr-method';
 
 type PracticeMode = 'letters' | 'numbers' | 'lettersNumbers' | 'mixed' | 'callsigns' | 'qsoWords' | 'englishWords' | 'englishQsoWords' | 'qso';
@@ -583,7 +584,7 @@ export class Af0frCwQsoPage implements OnInit, OnDestroy {
         { value: 'letters', label: 'Letters', description: 'A–Z character groups' },
         { value: 'numbers', label: 'Numbers', description: '0–9 number groups' },
         { value: 'lettersNumbers', label: 'Letters + Numbers', description: 'A–Z and 0–9 character groups' },
-        { value: 'callsigns', label: 'Callsigns', description: 'Realistic amateur call patterns' },
+        { value: 'callsigns', label: 'Callsigns', description: 'Real contest callsigns from Super Check Partial' },
         { value: 'qsoWords', label: 'QSO Words', description: 'Prosigns, Q signals, and abbreviations' },
         { value: 'englishWords', label: 'Common English', description: 'Everyday English words' },
         { value: 'englishQsoWords', label: 'Common English + QSO Words', description: 'Everyday words, prosigns, Q signals, and abbreviations' },
@@ -1809,7 +1810,7 @@ export class Af0frCwQsoPage implements OnInit, OnDestroy {
     private generateExercise(): GeneratedExercise {
         if (this.methodActive) return { text: this.methodPhase.elements[this.methodPosition.element], context: `AF0FR Method · Phase ${this.methodPosition.phase + 1}` };
         let generated: GeneratedExercise;
-        if (this.mode === 'callsigns') generated = { text: Array.from({ length: this.groupCount }, () => this.randomCallsign()).join(' '), context: 'Copy the callsigns' };
+        if (this.mode === 'callsigns') generated = { text: Array.from({ length: this.groupCount }, () => this.pickItem(contestCallsigns)).join(' '), context: 'Super Check Partial · November 18, 2026' };
         else if (this.isWordMode) generated = { text: this.generateWord(), context: this.usesQsoVocabulary ? `${this.wordCategories.find((item) => item.value === this.wordCategory)?.label} drill` : 'Common English drill' };
         else if (this.mode === 'qso') generated = this.randomQsoOver();
         else if (this.mode === 'letters') generated = this.generateLetterExercise();
