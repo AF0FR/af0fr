@@ -1,93 +1,43 @@
-﻿<section>
-  <div>
-    <small>04 / Operating record</small>
-    <h2>The Weekly Telegraph</h2>
-    <p>Copy a short dispatch by ear. Choose a practice text or open a published net below to hear what went over the air.</p>
-    <h3>Upcoming schedule slots</h3>
-    <p>Planning calendar only. Launch dates and frequencies are pending.</p>
-    <b>40m · Gateway CW Net</b><br>{{ slot(false) }}<br>
-    <b>80m · Telegraph Road Roundtable</b><br>{{ slot(true) }}
-  </div>
-  <article class="telegram">
-    <small>Practice file · No transmission claimed</small>
-    <label>Dispatch
-      <select [(ngModel)]="sample">
-        @for (item of samples; track item.message) { <option [ngValue]="item">{{ item.message }}</option> }
-      </select>
+﻿@if (configuring) {
+  <form ngNativeValidate (ngSubmit)="save()">
+    <label>Frequency (MHz)
+      <input required name="frequency" inputmode="decimal" pattern="(?=.*[1-9])[0-9]{1,5}(\.[0-9]{1,6})?" maxlength="12"
+        placeholder="e.g. 7.055" [(ngModel)]="frequency">
     </label>
-    <code>{{ sample.message }}</code>
-    <p>{{ sample.context }}</p>
-    <a [href]="sample.source">Read the source ↗</a>
-    <p><button (click)="practice.emit(sample.message)">Load in Morse player ↑</button></p>
-  </article>
-  <div>
-    <h3>Station log</h3>
-    @if (status) { <p role="status">{{ status }}</p> }
-    @else {
-      <label>Operating year
-        <select [(ngModel)]="selectedYear">@for (y of years; track y) { <option>{{ y }}</option> }</select>
-      </label>
-      @if (records.length) {
-        <p>{{ records.length }} sessions · {{ totals.checkins }} check-ins · {{ totals.stations }} distinct stations<br>
-        States reported · {{ totals.states || 'None' }}</p>
-      } @else { <p>No sessions published for {{ selectedYear }} yet.</p> }
-      @for (entry of records; track entry) {
-        <details>
-          <summary>{{ format(entry.started) }} · {{ entry.band }} {{ entry.kind }}</summary>
-          <p>Net control · {{ entry.control }}<br>Check-ins · {{ entry.stations.join(', ') || 'None' }}</p>
-          @if (entry.message) {
-            <code>{{ entry.message }}</code>
-            <p>{{ entry.context }} <a [href]="entry.source">Source ↗</a></p>
-            <button (click)="practice.emit(entry.message)">Load in Morse player ↑</button>
-          }
-        </details>
+    <label>Historical message (optional)
+      <textarea name="message" rows="2" maxlength="300" [(ngModel)]="draft"></textarea>
+    </label>
+    <div class="row">
+      <button type="submit" [disabled]="busy">Go live</button>
+      <button type="button" class="link" [disabled]="busy" (click)="cancel()">Cancel</button>
+    </div>
+  </form>
+} @else if (current?.session) {
+  <div class="row">
+    <strong role="status"><span class="live">● Live</span> {{ current?.frequency }} MHz</strong>
+    <button class="link" [disabled]="busy" (click)="save()">End net</button>
+  </div>
+  @if (current?.message) {
+    <div class="message">
+      <button class="link" [attr.aria-expanded]="revealed" (click)="revealed = !revealed">
+        {{ revealed ? 'Hide' : 'Reveal' }} historical message
+      </button>
+      <p [class.blurred]="!revealed" [attr.aria-hidden]="!revealed">{{ current?.message }}</p>
+      @if (revealed && practiceText) {
+        <button class="link" (click)="practice.emit(practiceText)">Load in Morse player ↑</button>
       }
-    }
-    @if (entries.length) {
-      <details>
-        <summary>Special event QSL &amp; certificate</summary>
-        <label>Your call sign<input [(ngModel)]="lookup"></label>
-        @if (lookup.trim()) {
-          @for (entry of matches; track entry) {
-            <button (click)="print(entry)">Print or save PDF · {{ entry.band }} · {{ format(entry.started) }}</button>
-          } @empty { <p>No matching special event contact published yet.</p> }
-        }
-      </details>
-    }
+    </div>
+  }
+} @else if (current) {
+  <div class="row">
+    <strong role="status">Net offline</strong>
+    <button (click)="configuring = true">Start net</button>
   </div>
-  <div>
-    <h3>Net control desk</h3>
-    <p><a download href="assets/gatewaycw/net-control.txt">Download both scripts and log sheet ↓</a></p>
-    <details>
-      <summary>Publish a completed session</summary>
-      <form ngNativeValidate (ngSubmit)="publish()">
-        <p>Every field except the publishing key becomes public. Include only calls and locations cleared for publication.</p>
-        <label>Session<select name="kind" [(ngModel)]="draft.kind" (ngModelChange)="draft.band = $event === 'Roundtable' ? '80m' : '40m'">
-          <option>Net</option><option>Roundtable</option><option>Special event</option>
-        </select></label>
-        <label>Session start in UTC<input type="datetime-local" name="utc" required [(ngModel)]="started"></label>
-        <label>Band, e.g. 40m<input name="band" required pattern="[1-9][0-9]{0,2}m" [(ngModel)]="draft.band"></label>
-        <label>Control or event call<input required name="ncs" [(ngModel)]="draft.control"></label>
-        <label>One call per line with optional state<textarea name="stations" rows="5" placeholder="W9ABC IL" [(ngModel)]="roster"></textarea></label>
-        <label>Message sent, if any<input name="msg" pattern="[A-Za-z0-9 ]+" maxlength="300" [(ngModel)]="draft.message"></label>
-        @if (draft.message.trim()) {
-          <label>Historical context<textarea name="context" required maxlength="600" [(ngModel)]="draft.context"></textarea></label>
-          <label>Source URL<input name="source" type="url" required [(ngModel)]="draft.source"></label>
-        }
-        <label>Publishing key<input type="password" autocomplete="off" required name="key" [(ngModel)]="key"></label>
-        <button [disabled]="busy">Publish to public log</button>
-        <p role="status">{{ feedback }}</p>
-      </form>
-    </details>
+} @else if (!unavailable) {
+  Checking net status…
+}
+@if (feedback || unavailable) {
+  <div role="status">{{ unavailable ? 'Live status unavailable.' : feedback }}
+    <button class="link" (click)="refresh()">Refresh</button>
   </div>
-</section>
-@if (card) {
-  <article class="proof">
-    <img width="90" src="assets/gatewaycw/emblem.svg" alt="">
-    <h2>Gateway CW</h2><em>From Wire to Wireless</em>
-    <p>Telegraph Road Special Event · Certificate of contact</p>
-    <h2>{{ contact }}</h2>
-    <p>QSL · {{ card.control }} confirms your {{ card.band }} CW contact during the session beginning {{ card.started }} UTC.</p>
-    <p>St. Louis, Missouri · 73</p>
-  </article>
 }

@@ -4,7 +4,6 @@
     <a routerLink="." fragment="history">History</a>
     <a routerLink="." fragment="learn">Learn Morse</a>
     <a routerLink="." fragment="net">On the air</a>
-    <a routerLink="." fragment="log">Station log</a>
     <a routerLink="." fragment="archive">Contribute</a>
   </nav>
   <a routerLink="/">← AF0FR</a>
@@ -130,60 +129,61 @@
   <section id="net">
     <div>
       <small>03 / On the air</small>
-      <h2>Listen for GCW</h2>
-      <p>Both Gateway CW gatherings use the same opening call. When AF0FR runs the net, you’ll hear</p>
-      <code>CQ GCW GCW GCW DE AF0FR AF0FR K</code>
-      <p>GCW identifies the net. The call sign after <b>DE</b> identifies the operator leading that session.</p>
-      <p>Operators of all experience levels are welcome. Join either gathering or both. Each session stays on one frequency.</p>
-    </div>
-    <div>
-      <h3>How to check in</h3>
-      <p>Listen for net control to invite check-ins with <b>QNI K</b>. Send your call sign once and wait for acknowledgment.</p>
-      <p class="net-note">For slower sending, ask net control with <b>QRS</b>.</p>
+      <h2>Gateway CW schedule</h2>
+      <gcw-activity (practice)="loadDispatch($event)"></gcw-activity>
+      <p>Both regular nets are planned. Start dates and frequencies will be announced here and by email.</p>
     </div>
     <article>
-      <small>40 meters · 25–30 minutes</small>
-      <h3>Gateway CW Net</h3>
-      <p class="schedule">Every Tuesday at 7 PM Central</p>
-      <p>After check-ins, net control sends <b>The Weekly Telegraph</b>, a short message from telegraph history. One week you might copy a dispatch about the opening of the St. Louis–New Orleans line. Another might take you inside a railroad telegraph office.</p>
-      <p>The net closes with an optional comments round. When net control invites comments, send your call sign and wait to be called.</p>
+      <h3><span>40m</span> Gateway CW Net</h3>
+      <p class="schedule">Every Tuesday · 7 PM Central</p>
       <details>
-        <summary>40m opening script</summary>
+        <summary>25–30 minutes · Format and opening script</summary>
+        <p>After check-ins, net control sends <b>The Weekly Telegraph</b>, a short message from telegraph history. One week you might copy a dispatch about the opening of the St. Louis–New Orleans line. Another might take you inside a railroad telegraph office.</p>
+        <p>The net closes with an optional comments round. When net control invites comments, send your call sign and wait to be called.</p>
         <code>CQ GCW GCW GCW DE AF0FR AF0FR K<br>GE ALL WELCOME TO GATEWAY CW NET<br>QNI K</code>
       </details>
     </article>
     <article>
-      <small>80 meters · Open-ended</small>
-      <h3>Telegraph Road Roundtable</h3>
-      <p class="schedule">First Tuesday of each month at 7:30 PM Central</p>
-      <p>Settle in for a conversation about telegraph history, equipment and life on the air. Tell us about a key you restored, a landmark along Telegraph Road or the operator who helped you learn CW.</p>
-      <p>The roundtable has its own check-in. Join directly on 80 meters and stay as long as you like.</p>
+      <h3><span>80m</span> Telegraph Road Roundtable</h3>
+      <p class="schedule">First Tuesday of each month · 7:30 PM Central</p>
       <details>
-        <summary>80m opening script</summary>
+        <summary>Open-ended · Format and opening script</summary>
+        <p>Settle in for a conversation about telegraph history, equipment and life on the air. Tell us about a key you restored, a landmark along Telegraph Road or the operator who helped you learn CW.</p>
+        <p>The roundtable has its own check-in. Join directly on 80 meters and stay as long as you like.</p>
         <code>CQ GCW GCW GCW DE AF0FR AF0FR K<br>GE ALL WELCOME TO TELEGRAPH ROAD ROUNDTABLE<br>QNI K</code>
       </details>
     </article>
-    <div>
-      <h3>Launch updates</h3>
-      <p>We’ll announce the first dates and operating frequencies for both gatherings here and by email.</p>
-      <form (ngSubmit)="register()" ngNativeValidate>
-        <label>Email for net updates<input name="email" type="email" autocomplete="email" required [(ngModel)]="email"></label>
-        <button [disabled]="saving">{{ saving ? 'Saving…' : 'Register interest' }}</button>
-        <p role="status">{{ feedback }}</p>
-      </form>
-    </div>
     <article>
       <h3>Telegraph Road Special Event</h3>
       <p class="schedule">Saturday–Sunday, July 24–25, 2027</p>
       <p>Listen for historical dispatches on 80m, 40m and 20m CW. We may also operate on 15m and 10m if conditions allow.</p>
       <p class="schedule">Tuesday, July 27, 2027 · 7 PM Central</p>
       <p>Join the 40m Gateway CW anniversary net to commemorate the completion of the People’s Line between St. Louis and New Orleans on July 27, 1850.</p>
-      <p>We’ll post weekend operating hours, frequencies and the special event call sign here. After the logs are published, look up your call in the station log to print or save your commemorative QSL certificate.</p>
+      <details>
+        <summary>Station details</summary>
+        <p>We’ll post weekend operating hours, frequencies and the special event call sign here.</p>
+      </details>
     </article>
+    <div>
+      <h3>How to check in</h3>
+      <p>Operators of all experience levels are welcome. We use NetLogger for check-ins. Each gathering stays on one frequency. When AF0FR leads either net, listen for</p>
+      <code>CQ GCW GCW GCW DE AF0FR AF0FR K</code>
+      <p>GCW identifies the net. The call sign after <b>DE</b> identifies net control.</p>
+      <p>When you hear <b>QNI K</b>, send your call sign once and wait for acknowledgment.</p>
+      <p class="net-note">For slower sending, ask net control with <b>QRS</b>.</p>
+      <a download href="assets/gatewaycw/net-control.txt">Download net control scripts ↓</a>
+    </div>
+    <div>
+      <h3>Launch updates</h3>
+      <form (ngSubmit)="register()" ngNativeValidate>
+        <label>Email for net updates<input name="email" type="email" autocomplete="email" required [(ngModel)]="email"></label>
+        <button [disabled]="saving">{{ saving ? 'Saving…' : 'Register interest' }}</button>
+        <p role="status">{{ feedback }}</p>
+      </form>
+    </div>
   </section>
-  <gcw-log id="log" (practice)="loadDispatch($event)"></gcw-log>
   <section id="archive">
-    <div><small>05 / Community archive</small><h2>Help trace the line</h2></div>
+    <div><small>04 / Community archive</small><h2>Help trace the line</h2></div>
     <article>
       <p>Do you have a photograph of poles along Telegraph Road, an old map or a family story about an operator? Tell us where it came from, the approximate date and what we may share. Please keep the original.</p>
       <a href="mailto:af0fr.radio@gmail.com?subject=Telegraph%20Road%20archive">Email a research lead ↗</a>

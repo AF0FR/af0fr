@@ -21,12 +21,4 @@ Either session
 ANY LATE CHECK INS QNI K
 TNX ALL 73 GATEWAY CW NET CLOSED DE [CALL] SK
 
-UTC date / start ____________   Band ______   NCS ______________
-Message sent __________________________________________________
-Context and historical source _________________________________
-UTC       CALL             STATE       OK TO PUBLISH
-________  _______________  _________   _____________
-________  _______________  _________   _____________
-________  _______________  _________   _____________
-________  _______________  _________   _____________
-________  _______________  _________   _____________
+Use NetLogger for logging. End the live activity on Gateway CW when finished.

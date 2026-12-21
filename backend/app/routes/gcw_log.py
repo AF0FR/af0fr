@@ -1,77 +1,77 @@
-﻿import os
-import re
-import secrets
-from datetime import datetime, timezone
-from typing import Literal
+﻿"""Public Gateway CW net status. Contact logging stays in NetLogger."""
+from datetime import datetime
 
-from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel, Field, HttpUrl, field_validator
-from psycopg.types.json import Jsonb
+from fastapi import APIRouter, HTTPException, Response
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.db import get_connection
 
-router = APIRouter(prefix="/gateway-cw/log", tags=["Gateway CW"])
+router = APIRouter(prefix="/gateway-cw/activity", tags=["Gateway CW"])
 
 
 def initialize():
     with get_connection() as conn:
         conn.execute("""
-            create table if not exists gcw_log (
-                started timestamptz not null,
-                band text not null,
-                entry jsonb not null,
-                primary key (started, band)
-            )
+            create table if not exists gcw_activity (
+                singleton boolean primary key default true check (singleton),
+                activity text,
+                expires timestamptz,
+                message text not null default ''
+            );
+            alter table gcw_activity add column if not exists frequency text;
+            insert into gcw_activity (singleton) values (true) on conflict do nothing
         """)
 
 
-class Entry(BaseModel):
-    started: datetime
-    kind: Literal["Net", "Roundtable", "Special event"]
-    band: str = Field(pattern=r"^[1-9][0-9]{0,2}m$")
-    control: str = Field(pattern=r"^[A-Z0-9/]{3,16}$")
-    stations: list[str] = Field(max_length=500)
-    message: str = Field(default="", max_length=300, pattern=r"^[A-Z0-9 ]*$")
-    context: str = Field(default="", max_length=600)
-    source: HttpUrl | None = None
+class StartNet(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    frequency: str = Field(pattern=r"^[0-9]{1,5}(\.[0-9]{1,6})?$")
+    message: str = Field(default="", max_length=300)
 
-    @field_validator("started")
+    @field_validator("frequency")
     @classmethod
-    def past(cls, value):
-        if value.tzinfo is None or value > datetime.now(timezone.utc):
-            raise ValueError("Use a past time with time zone")
-        return value.astimezone(timezone.utc)
+    def positive(cls, value):
+        if float(value) <= 0:
+            raise ValueError("Enter a positive frequency in MHz")
+        return value
 
-    @field_validator("stations")
-    @classmethod
-    def check_stations(cls, values):
-        calls = set()
-        for line in values:
-            call = line.split(" ")[0]
-            if not re.fullmatch(r"(?=[A-Z0-9/]*[0-9])(?=[A-Z0-9/]*[A-Z])[A-Z0-9/]{3,16}(?: [A-Z]{2})?", line) or call in calls:
-                raise ValueError("Use one unique call and optional state per line")
-            calls.add(call)
-        return values
+
+class EndNet(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    session: datetime
+
+
+def current(conn):
+    row = conn.execute("""
+        select frequency, message, expires from gcw_activity
+        where expires > now() and frequency is not null
+    """).fetchone()
+    frequency, message, session = row or (None, "", None)
+    return {"frequency": frequency, "message": message, "session": session}
 
 
 @router.get("")
-def archive():
+def read_activity(response: Response):
+    response.headers["Cache-Control"] = "no-store"
     with get_connection() as conn:
-        return [row[0] for row in conn.execute("select entry from gcw_log order by started desc")]
+        return current(conn)
 
 
-@router.post("", status_code=201)
-def publish(entry: Entry, authorization: str = Header(default="")):
-    key = os.getenv("GCW_LOG_KEY", "").strip()
-    if not key or not secrets.compare_digest(authorization.encode(), ("Bearer " + key).encode()):
-        raise HTTPException(403, "Publishing requires the net control key")
-    if entry.message.strip() and (not entry.context.strip() or not entry.source):
-        raise HTTPException(422, "Include context and a source for each message")
+@router.put("")
+def publish(update: StartNet | EndNet):
     with get_connection() as conn:
-        result = conn.execute("""
-            insert into gcw_log values (%s, %s, %s)
-            on conflict do nothing returning entry
-        """, (entry.started, entry.band, Jsonb(entry.model_dump(mode="json")))).fetchone()
-        if not result:
-            raise HTTPException(409, "That band and time are already logged")
-        return result[0]
+        if isinstance(update, StartNet):
+            result = conn.execute("""
+                update gcw_activity set frequency=%s, message=%s, activity=null,
+                    expires=now() + interval '2 hours'
+                where frequency is null or expires is null or expires <= now()
+            """, (update.frequency, update.message))
+        else:
+            # The public expiry timestamp identifies the session the visitor saw.
+            result = conn.execute("""
+                update gcw_activity set frequency=null, message='', expires=null, activity=null
+                where expires=%s
+            """, (update.session,))
+        if not result.rowcount:
+            raise HTTPException(409, "Net status has changed")
+        return current(conn)

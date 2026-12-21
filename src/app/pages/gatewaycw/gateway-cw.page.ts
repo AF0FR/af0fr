@@ -1,4 +1,4 @@
-﻿import { LogComponent } from './log.component';
+﻿import { ActivityComponent } from './log.component';
 import { RouteMapComponent } from './route-map.component';
 import { MembershipComponent } from './membership.component';
 import { Component, OnDestroy, inject } from '@angular/core';
@@ -14,7 +14,7 @@ const alphabet = new Map(Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', (let
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink, MembershipComponent, LogComponent, RouteMapComponent],
+  imports: [FormsModule, RouterLink, MembershipComponent, ActivityComponent, RouteMapComponent],
   templateUrl: './gateway-cw.page.html',
   styleUrl: './gateway-cw.page.css'
 })

@@ -24,7 +24,6 @@ export class MembershipComponent {
   private endpoint = environment.apiUrl + '/gateway-cw/membership';
   private fragment = inject(ActivatedRoute).snapshot.fragment ?? '';
   token = /^member=[A-Za-z0-9_-]{43}$/.test(this.fragment) ? this.fragment.slice(7) : '';
-  expanded = !!this.token || this.fragment === 'membership';
   recovering = false;
   name = '';
   callsign = '';

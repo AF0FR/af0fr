@@ -17,11 +17,15 @@ h3 {font-size:1.75rem;letter-spacing:-.02em}
 p {margin:1rem 0 1.6rem;max-width:52ch}
 p:empty {display:none}
 .hero p {font-size:1.2rem;max-width:43ch}
-.schedule {font-size:1.2rem;font-weight:700;color:#943413}
-.net-note {font-size:.94rem}
-#net {row-gap:2.5rem}
-#net article:has(details) {border-top:2px solid #142f30;padding-top:1rem}
-#net small + h3 {margin-top:.65rem}
+#net {grid-template-columns:minmax(0,52rem);justify-content:center;gap:1.5rem}
+#net > * + * {border-top:1px solid #142f3055;padding-top:1.5rem}
+#net p {max-width:68ch;margin:.65rem 0}
+#net .schedule {font-size:clamp(1.1rem,2.5vw,1.35rem);font-weight:750;color:#943413;line-height:1.4}
+#net h3 span {display:inline-block;padding:.35rem .55rem;background:#142f30;color:#faf5e9;border-radius:4px;font:bold 1rem monospace;vertical-align:middle;letter-spacing:0}
+#net .net-note {font-size:.94rem}
+#net form {max-width:30rem}
+#net details {margin-top:.75rem}
+#net details p {margin-block:1rem}
 #net summary {cursor:pointer;font-weight:650}
 #net code {display:block;margin-top:.75rem;padding:1rem;background:#f5ecd8;line-height:1.8}
 svg {width:100%}
@@ -65,7 +69,4 @@ gcw-membership {padding:1.5rem max(6vw,(100% - 1120px)/2)}
 }
 header strong,footer strong {display:flex;align-items:center;gap:.6rem}
 header,footer {flex-wrap:wrap}
-gcw-log {display:block}
-@media print {
-  :host:has(.proof) :is(header,footer,section,gcw-membership),:host:has(.certificate) gcw-log {display:none}
-}
+#net gcw-activity {margin-top:1.25rem}
