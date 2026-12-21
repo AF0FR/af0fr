@@ -1,4 +1,5 @@
 import smtplib
+import ssl
 from email.message import EmailMessage
 
 from app.config import (
@@ -27,10 +28,18 @@ def send_gateway_interest_notification(email: str) -> None:
     message["To"] = SMTP_NOTIFICATION_EMAIL
     message.set_content(f"A new visitor is interested in Gateway CW.\n\nEmail: {email}\n")
 
-    smtp_class = smtplib.SMTP_SSL if SMTP_USE_SSL else smtplib.SMTP
-    with smtp_class(SMTP_HOST, SMTP_PORT, timeout=10) as smtp:
+    deliver(message)
+
+
+def deliver(message: EmailMessage) -> None:
+    if not SMTP_HOST or not SMTP_FROM_EMAIL:
+        raise EmailConfigurationError("SMTP is not configured")
+    context = ssl.create_default_context()
+    client = (smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=10, context=context)
+              if SMTP_USE_SSL else smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10))
+    with client as smtp:
         if not SMTP_USE_SSL and SMTP_USE_STARTTLS:
-            smtp.starttls()
+            smtp.starttls(context=context)
         if SMTP_USERNAME:
             smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
         smtp.send_message(message)

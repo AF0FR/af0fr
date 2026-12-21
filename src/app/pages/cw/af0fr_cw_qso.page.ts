@@ -2118,6 +2118,7 @@ export class Af0frCwQsoPage implements OnInit, OnDestroy {
     private buildTimeline(wpm = this.wpm, farnsworthWpm = this.farnsworthWpm, text = this.exercise): ToneEvent[] {
         const dot = 1.2 / wpm;
         const spacingUnit = Math.max(dot, (60 / farnsworthWpm - 31 * dot) / 19);
+        const wordGapUnits = !this.methodActive && this.exerciseFormat === 'groups' ? 10 : 7;
         const events: ToneEvent[] = [];
         let cursor = 0;
         const words = text.split(/\s+/).filter(Boolean);
@@ -2143,7 +2144,7 @@ export class Af0frCwQsoPage implements OnInit, OnDestroy {
                 if (characterIndex < patterns.length - 1) cursor += spacingUnit * 3 * this.spacingVariation();
             });
             if (this.usesWordTags) this.baseTagTimings.push({ index: tags.indexOf(word), start: tagStart, end: cursor });
-            if (wordIndex < words.length - 1) cursor += spacingUnit * 7 * this.spacingVariation();
+            if (wordIndex < words.length - 1) cursor += spacingUnit * wordGapUnits * this.spacingVariation();
         });
         return events;
     }

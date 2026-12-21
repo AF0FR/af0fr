@@ -1,5 +1,5 @@
 <div class="min-h-screen">
-  <app-site-header></app-site-header>
+  @if (!gateway) { <app-site-header></app-site-header> }
   <router-outlet></router-outlet>
-  <app-site-footer></app-site-footer>
+  @if (!gateway) { <app-site-footer></app-site-footer> }
 </div>

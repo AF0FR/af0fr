@@ -1,0 +1,10 @@
+﻿section {background:#f5ecd8;row-gap:3rem}
+section>* {min-width:0;overflow-wrap:anywhere}
+.telegram,.proof {padding:clamp(1rem,3vw,2rem);background:#faf5e9;border:4px double #943413}
+code {display:block;font:bold 1.2rem/1.6 monospace;letter-spacing:.08em}
+details {padding:1rem 0;border-top:1px solid #142f3066}
+summary {cursor:pointer;font-weight:650}
+textarea,select {display:block;background:white;width:100%;padding:.65rem;border:1px solid #758382;margin-top:.5rem}
+.proof {text-align:center;padding:4rem 1rem}
+.proof img,.proof p {margin:1.5rem auto}
+@media print {section {display:none}}

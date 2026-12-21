@@ -73,6 +73,16 @@ function createPage() {
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
+test('group playback adds space only between groups', () => {
+    const { page } = createPage();
+    page.selectExerciseFormat('groups');
+    const groups = page.buildTimeline(20, 20, 'EE E');
+    page.selectExerciseFormat('continuous');
+    const continuous = page.buildTimeline(20, 20, 'EE E');
+    assert.equal(groups[1].start, continuous[1].start);
+    assert.ok(Math.abs(groups[2].start - continuous[2].start - 0.18) < 1e-9);
+});
+
 test('the Callsigns drill draws each prompt from the dated contest pool', () => {
     const { page } = createPage();
     const pool = new Set(callsignExports.contestCallsigns);
