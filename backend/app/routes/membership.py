@@ -37,6 +37,7 @@ def initialize():
                 email text primary key, name text, callsign text,
                 digest bytea unique, requested timestamptz not null default now()
             );
+            alter table gcw_requests add column if not exists announcements boolean not null default false;
             create table if not exists gcw_mail (
                 number bigint references gcw_members(number),
                 kind text check (kind in ('welcome','admin')),
@@ -48,6 +49,7 @@ def initialize():
 
 
 class Signup(GatewayInterestCreate):
+    announcements: bool = False
     name: str = Field(default="", max_length=80)
     callsign: str = Field(default="", max_length=16)
 
@@ -96,6 +98,7 @@ def send(to, subject, text, html=None):
 
 @router.post("/request", status_code=202)
 def request_link(data: Signup):
+    announcements = bool(data.name) and data.announcements
     token = secrets.token_urlsafe(32)
     with get_connection() as conn:
         # Serialize the short rate-limit check across API workers.
@@ -104,12 +107,12 @@ def request_link(data: Signup):
         if conn.execute("select count(*) from gcw_requests where requested > now() - interval '1 hour'").fetchone()[0] >= 40:
             raise HTTPException(429, "Try again later")
         row = conn.execute("""
-            insert into gcw_requests(email,name,callsign,digest) values (%s,%s,%s,%s)
+            insert into gcw_requests(email,name,callsign,digest,announcements) values (%s,%s,%s,%s,%s)
             on conflict(email) do update set requested=now(), name=excluded.name,
-                callsign=excluded.callsign, digest=excluded.digest
+                callsign=excluded.callsign, digest=excluded.digest, announcements=excluded.announcements
             where gcw_requests.requested < now() - interval '5 minutes'
             returning email
-        """, (data.email, data.name or None, data.callsign or None, digest(token))).fetchone()
+        """, (data.email, data.name or None, data.callsign or None, digest(token), announcements)).fetchone()
         if not row:
             raise HTTPException(429, "Wait five minutes before requesting another link")
         existing = conn.execute("select 1 from gcw_members where email=%s", (data.email,)).fetchone()
@@ -117,6 +120,8 @@ def request_link(data: Signup):
         return
     action = "Retrieve your membership" if existing else "Confirm your free lifetime membership"
     description = "" if existing else f"\nName: {data.name}\nCall sign: {data.callsign or 'None'}\n"
+    if announcements:
+        description += "\nConfirming also signs you up for Gateway CW net and event announcements."
     try:
         send(data.email, "Your Gateway CW membership link",
              f"{action}{description}\n\n{SITE}#member={token}\n\n"
@@ -133,12 +138,12 @@ def confirm(data: Confirmation, response: Response, background: BackgroundTasks)
     response.headers["Cache-Control"] = "no-store"
     with get_connection() as conn:
         pending = conn.execute("""
-            select email,name,callsign from gcw_requests
+            select email,name,callsign,announcements from gcw_requests
             where digest=%s and requested > now() - interval '30 minutes' for update
         """, (digest(data.token),)).fetchone()
         if not pending:
             raise HTTPException(400, "Expired or invalid link")
-        email, name, call = pending
+        email, name, call, announcements = pending
         member = conn.execute("select number,name,callsign,joined from gcw_members where email=%s", (email,)).fetchone()
         if not member:
             if not name or (call == "AF0FR" and email != FOUNDER):
@@ -155,7 +160,13 @@ def confirm(data: Confirmation, response: Response, background: BackgroundTasks)
             for kind in ("welcome", "admin") if SMTP_NOTIFICATION_EMAIL else ("welcome",):
                 conn.execute("insert into gcw_mail(number,kind) values (%s,%s)", (member[0], kind))
             background.add_task(flush_mail)
-        conn.execute("update gcw_requests set digest=null,name=null,callsign=null where email=%s", (email,))
+        if announcements:
+            conn.execute("""
+                insert into gateway_cw_interest (email) values (%s) on conflict (email) do nothing
+            """, (email,))
+        conn.execute("""
+            update gcw_requests set digest=null,name=null,callsign=null,announcements=false where email=%s
+        """, (email,))
     number, name, call, joined = member
     return {"number": f"{number:04d}", "name": name, "callsign": call, "joined": joined}
 
@@ -209,4 +220,3 @@ def start_worker():
                 log.exception("Gateway CW mail queue unavailable")
             await asyncio.sleep(60)
     return asyncio.create_task(run())
-

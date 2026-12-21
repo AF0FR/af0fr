@@ -28,6 +28,7 @@ export class MembershipComponent {
   name = '';
   callsign = '';
   email = '';
+  announcements = false;
   busy = false;
   feedback = '';
   member?: Member;
@@ -43,7 +44,7 @@ export class MembershipComponent {
     if (this.busy) return;
     this.busy = true;
     this.feedback = '';
-    const signup = this.recovering ? {} : { name: this.name.trim(), callsign: this.callsign.trim() };
+    const signup = this.recovering ? {} : { name: this.name.trim(), callsign: this.callsign.trim(), announcements: this.announcements };
     this.http.post(this.endpoint + '/request', { ...signup, email: this.email.trim() })
       .pipe(finalize(() => this.busy = false)).subscribe({
         next: () => {

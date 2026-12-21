@@ -2,7 +2,8 @@
 from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, FutureDatetime, field_validator
+from typing import Annotated
 
 from app.db import get_connection
 
@@ -19,6 +20,7 @@ def initialize():
                 message text not null default ''
             );
             alter table gcw_activity add column if not exists frequency text;
+            alter table gcw_activity add column if not exists starts_at timestamptz;
             insert into gcw_activity (singleton) values (true) on conflict do nothing
         """)
 
@@ -27,6 +29,7 @@ class StartNet(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     frequency: str = Field(pattern=r"^[0-9]{1,5}(\.[0-9]{1,6})?$")
     message: str = Field(default="", max_length=300)
+    starts_at: Annotated[AwareDatetime, FutureDatetime] | None = None
 
     @field_validator("frequency")
     @classmethod
@@ -43,11 +46,15 @@ class EndNet(BaseModel):
 
 def current(conn):
     row = conn.execute("""
-        select frequency, message, expires from gcw_activity
+        select frequency, message, expires, case when starts_at > now() then starts_at end
+        from gcw_activity
         where expires > now() and frequency is not null
     """).fetchone()
-    frequency, message, session = row or (None, "", None)
-    return {"frequency": frequency, "message": message, "session": session}
+    frequency, message, session, pending = row or (None, "", None, None)
+    status = {"frequency": frequency, "message": message, "session": session}
+    if pending:
+        status.update(starts_at=pending, message="")
+    return status
 
 
 @router.get("")
@@ -63,13 +70,13 @@ def publish(update: StartNet | EndNet):
         if isinstance(update, StartNet):
             result = conn.execute("""
                 update gcw_activity set frequency=%s, message=%s, activity=null,
-                    expires=now() + interval '2 hours'
+                    starts_at=%s, expires=coalesce(%s, now()) + interval '2 hours'
                 where frequency is null or expires is null or expires <= now()
-            """, (update.frequency, update.message))
+            """, (update.frequency, update.message, update.starts_at, update.starts_at))
         else:
             # The public expiry timestamp identifies the session the visitor saw.
             result = conn.execute("""
-                update gcw_activity set frequency=null, message='', expires=null, activity=null
+                update gcw_activity set frequency=null, message='', starts_at=null, expires=null, activity=null
                 where expires=%s
             """, (update.session,))
         if not result.rowcount:

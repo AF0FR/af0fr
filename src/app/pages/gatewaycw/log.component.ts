@@ -6,6 +6,7 @@ import { Subject, catchError, finalize, merge, of, switchMap, timer } from 'rxjs
 import { environment } from '../../../environments/environment';
 
 interface Activity {
+  starts_at?: string;
   frequency: string | null;
   message: string;
   session: string | null;
@@ -28,6 +29,12 @@ export class ActivityComponent {
   configuring = false;
   revealed = false;
   frequency = '';
+  startTime = '';
+  readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  private readonly formatter = new Intl.DateTimeFormat('en-US', {
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+  });
+  scheduled = '';
   draft = '';
   busy = false;
   unavailable = false;
@@ -47,6 +54,7 @@ export class ActivityComponent {
         this.cancel();
       }
       this.current = value;
+      this.scheduled = value.starts_at ? this.formatter.format(new Date(value.starts_at)) : '';
     });
   }
 
@@ -56,16 +64,21 @@ export class ActivityComponent {
 
   cancel() {
     this.configuring = false;
-    this.frequency = this.draft = this.feedback = '';
+    this.frequency = this.startTime = this.draft = this.feedback = '';
   }
 
   refresh() { this.updates.next(0); }
 
   save() {
     if (this.busy || !this.current) return;
+    const start = this.startTime ? new Date(this.startTime) : null;
+    if (start && !(start.getTime() > Date.now())) {
+      this.feedback = 'Choose a future start time or clear it to go live now.';
+      return;
+    }
     const change = this.current.session
       ? {session: this.current.session}
-      : {frequency: this.frequency.trim(), message: this.draft.trim()};
+      : {frequency: this.frequency.trim(), message: this.draft.trim(), starts_at: start?.toISOString()};
     this.busy = true;
     this.feedback = '';
     this.http.put<Activity>(this.url, change)
@@ -74,7 +87,7 @@ export class ActivityComponent {
         next: value => this.updates.next(value),
         error: err => {
           if (err.status === 409) this.refresh();
-          this.feedback = err.status === 422 ? 'Check the frequency and message.'
+          this.feedback = err.status === 422 ? 'Check the frequency, start time and message.'
             : 'Net status changed or could not be saved. Refresh to check.';
         }
       });

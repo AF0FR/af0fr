@@ -1,4 +1,5 @@
-﻿import os
+﻿from datetime import UTC, datetime, timedelta
+import os
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
@@ -12,6 +13,9 @@ from app.routes import gcw_log as log
 
 class LogTests(unittest.TestCase):
     def test_validation(self):
+        for invalid in (datetime.now(UTC) - timedelta(minutes=1), datetime.now() + timedelta(days=1)):
+            with self.assertRaises(ValidationError):
+                log.StartNet(frequency="7.055", starts_at=invalid)
         for frequency in ("", "0.000", "-1", "7 MHz", "7.1234567"):
             with self.assertRaises(ValidationError):
                 log.StartNet(frequency=frequency)
@@ -36,6 +40,21 @@ class LogTests(unittest.TestCase):
         offline = {"frequency": None, "message": "", "session": None}
         self.assertEqual(log.read_activity(Response()), offline)
         start = log.StartNet(frequency="7.055", message="Historical dispatch")
+        when = datetime.now(UTC) + timedelta(minutes=15)
+        plan = log.StartNet(frequency=start.frequency, message=start.message, starts_at=when)
+        pending = log.publish(plan)
+        self.assertEqual(pending, {"frequency": start.frequency, "message": "",
+                                   "starts_at": when, "session": when + timedelta(hours=2)})
+        with self.assertRaises(HTTPException):
+            log.publish(start)
+        self.assertEqual(log.publish(log.EndNet(session=pending["session"])), offline)
+        log.publish(plan)
+        with log.get_connection() as conn:
+            conn.execute("update gcw_activity set starts_at=now()-interval '1 second'")
+        active = log.read_activity(Response())
+        self.assertNotIn("starts_at", active)
+        self.assertEqual(active["message"], start.message)
+        log.publish(log.EndNet(session=active["session"]))
         live = log.publish(start)
         self.assertEqual(live["frequency"], "7.055")
         self.assertEqual(live["message"], start.message)

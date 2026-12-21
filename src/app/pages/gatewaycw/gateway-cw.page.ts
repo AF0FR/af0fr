@@ -4,10 +4,7 @@ import { MembershipComponent } from './membership.component';
 import { Component, OnDestroy, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
-import { finalize } from 'rxjs';
-import { environment } from '../../../environments/environment';
 
 const codes = '.- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. ----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----.'.split(' ');
 const alphabet = new Map(Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', (letter, i) => [letter, codes[i]]));
@@ -21,15 +18,11 @@ const alphabet = new Map(Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', (let
 export class GatewayCwPage implements OnDestroy {
   private title = inject(Title);
   private originalTitle = this.title.getTitle();
-  private http = inject(HttpClient);
   private audio?: AudioContext;
   message = 'ST LOUIS';
   speed = 12;
   playing = false;
   soundError = '';
-  email = '';
-  saving = false;
-  feedback = '';
 
   constructor() {
     this.title.setTitle('Gateway CW | From Wire to Wireless');
@@ -86,17 +79,6 @@ export class GatewayCwPage implements OnDestroy {
     void this.audio?.close();
     this.audio = undefined;
     this.playing = false;
-  }
-
-  register() {
-    if (this.saving) return;
-    this.saving = true;
-    this.feedback = '';
-    this.http.post<{message: string}>(environment.apiUrl + '/gateway-cw/interest', {email: this.email.trim()})
-      .pipe(finalize(() => this.saving = false)).subscribe({
-        next: result => { this.feedback = result.message; this.email = ''; },
-        error: () => this.feedback = 'Could not save your email. Please try again later.'
-      });
   }
 
   ngOnDestroy() {

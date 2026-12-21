@@ -1,22 +1,10 @@
 ﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
-  <title id="title">Gateway CW — Telegraph wires and the Gateway Arch at sunset</title>
-  <defs>
-    <clipPath id="sky"><circle cx="64" cy="64" r="56"/></clipPath>
-  </defs>
-  <circle cx="64" cy="64" r="63" fill="#142f30"/>
-  <circle cx="64" cy="64" r="57" fill="#faf5e9" stroke="#faf5e9" stroke-width="2"/>
-  <g clip-path="url(#sky)">
-    <circle cx="79" cy="72" r="23" fill="#d85527"/>
-    <g fill="#142f30">
-      <!-- Tapered legs of the Gateway Arch -->
-      <path d="M45 87C51 53 62 25 78 25S105 53 111 87H100C97 55 88 30 78 30S59 55 56 87Z"/>
-      <!-- Telegraph pole, crossarms and insulators -->
-      <path d="M30 31H36L39 95H27ZM14 41H52V47H14ZM19 54H47V59H19Z"/>
-      <path stroke="#142f30" stroke-width="4" d="M20 36V43M26 36V43M40 36V43M46 36V43M24 50V55M42 50V55"/>
-      <path d="M2 73Q29 71 59 84Q91 74 126 80V122H2Z"/>
-    </g>
-    <path d="M0 33Q9 39 20 38M46 38Q55 69 89 81M42 52Q52 75 82 82" fill="none" stroke="#142f30" stroke-width="2.6"/>
-    <path fill="#faf5e9" d="M91 83C67 88 55 90 72 94C99 100 92 107 68 122L43 119C79 105 88 102 63 97C35 91 65 85 91 83Z"/>
-  </g>
-  <circle cx="64" cy="64" r="56" fill="none" stroke="#faf5e9" stroke-width="3"/>
+  <title id="title">Gateway CW — Telegraph line and Gateway Arch at sunset</title>
+  <circle cx="64" cy="64" r="60" fill="#faf5e9" stroke="#142f30" stroke-width="7"/>
+  <circle cx="85" cy="59" r="18" fill="#d85527"/>
+  <path fill="#142f30" d="M43 88C49 49 62 20 78 20S107 49 113 88H99C96 56 87 27 78 27S60 56 57 88Z"/>
+  <path fill="#142f30" d="M28 30H35L37 86H26ZM14 40H49V46H14ZM19 53H44V58H19Z"/>
+  <path fill="none" stroke="#142f30" stroke-width="4" d="M21 35V41M42 35V41M42 38Q49 78 96 91"/>
+  <path fill="#142f30" d="M8 83Q37 78 66 84T120 83A59 59 0 0 1 8 83Z"/>
+  <path fill="#faf5e9" d="M70 84C46 94 51 95 69 99S90 109 79 118.47A56.5 56.5 0 0 1 47 117.88C75 110 78 107 61 103S39 91 70 84Z"/>
 </svg>

@@ -28,7 +28,13 @@
       <label>Email address
         <input name="memberEmail" type="email" autocomplete="email" required maxlength="254" [(ngModel)]="email">
       </label>
-      <p>We keep your details private and use them to manage membership. Net updates are a separate signup.</p>
+      @if (!recovering) {
+        <label class="opt-in">
+          <input type="checkbox" name="announcements" [(ngModel)]="announcements">
+          Email me about upcoming nets, special events and announcements.
+        </label>
+        <p>We keep your details private. Leaving this unchecked won’t change an existing subscription.</p>
+      }
       <button [disabled]="busy">{{ busy ? 'Sending…' : recovering ? 'Email my access link' : 'Email my confirmation link' }}</button>
       <button class="switch" type="button" [disabled]="busy" (click)="recovering = !recovering; feedback = ''">
         {{ recovering ? 'Join Gateway CW' : 'Already a member? Retrieve your certificate' }}

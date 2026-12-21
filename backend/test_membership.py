@@ -33,13 +33,31 @@ class MembershipTests(unittest.TestCase):
         self.mail = self.enterContext(patch.object(m, "deliver"))
         m.initialize()
 
-    def link(self, email, name="Test", call=""):
-        m.request_link(m.Signup(email=email, name=name, callsign=call))
+    def link(self, email, name="Test", call="", announcements=False):
+        m.request_link(m.Signup(email=email, name=name, callsign=call, announcements=announcements))
         body = self.mail.call_args.args[0].get_content()
         return m.Confirmation(token=re.search(r"#member=(\S+)", body)[1])
 
     def verify(self, token):
         return m.confirm(token, Response(), BackgroundTasks())
+
+    def test_announcement_opt_in(self):
+        with m.get_connection() as conn:
+            conn.execute("create table gateway_cw_interest (email text primary key)")
+            conn.execute("insert into gateway_cw_interest values ('prior@example.org'), ('both@example.org')")
+
+        def subscribers():
+            with m.get_connection() as conn:
+                return {row[0] for row in conn.execute("select email from gateway_cw_interest")}
+
+        self.verify(self.link("prior@example.org"))
+        self.verify(self.link("both@example.org", announcements=True))
+        self.verify(self.link("no@example.org"))
+        pending = self.link("Yes@example.org", announcements=True)
+        self.assertIn("announcements", self.mail.call_args.args[0].get_content())
+        self.assertEqual(subscribers(), {"prior@example.org", "both@example.org"})
+        self.verify(pending)
+        self.assertEqual(subscribers(), {"prior@example.org", "both@example.org", "yes@example.org"})
 
     def test_signup_recovery_and_retries(self):
         link = self.link("Test@example.org", "Taylor", "w9abc")
