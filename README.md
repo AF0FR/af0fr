@@ -27,7 +27,7 @@ Public routes:
 
 - `/` — AF0FR home and projects
 - `/cw` — CW copy trainer
-- `/gatewaycw` — live, community-operated Gateway CW net
+- `/gatewaycw` — Vercel permanently redirects to [Gateway CW](https://gatewaycw.net/)
 - `/logbook` — station logbook
 - `/net-control` — net-control desk
 - `/signal` — signal-report and azimuth map

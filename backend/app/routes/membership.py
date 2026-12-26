@@ -17,7 +17,7 @@ from app.models.gateway_cw import GatewayInterestCreate
 from app.services.email import EmailConfigurationError, deliver
 
 router = APIRouter(prefix="/gateway-cw/membership", tags=["Gateway CW"])
-SITE = os.getenv("GCW_SITE_URL", "https://af0fr.com/gatewaycw").rstrip("/")
+SITE = os.getenv("GCW_SITE_URL", "https://gatewaycw.net").rstrip("/")
 FOUNDER = os.getenv("GCW_FOUNDER_EMAIL", "").strip().lower()
 log = logging.getLogger(__name__)
 

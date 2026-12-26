@@ -1,6 +1,6 @@
 ﻿# Gateway CW operations
 
-The public page lives at /gatewaycw. Start the API with its normal PostgreSQL configuration. Startup creates the membership and current activity tables. The public log is separate from the legacy live-session endpoints.
+The public page lives at https://gatewaycw.net/. Start the API with its normal PostgreSQL configuration. Startup creates the membership and current activity tables. The public log is separate from the legacy live-session endpoints.
 
 ## Telegraph Road Special Event · 2027
 
@@ -8,7 +8,7 @@ Weekend operations are scheduled for July 24–25 on 80m, 40m and 20m CW, with 1
 
 ## Before launch
 
-- Set GCW_SITE_URL to the public page including /gatewaycw. Use the existing SMTP settings and set GCW_FOUNDER_EMAIL before AF0FR registers. Verify delivery to an operator-controlled mailbox and test certificate recovery.
+- Set GCW_SITE_URL to https://gatewaycw.net. Use the existing SMTP settings and set GCW_FOUNDER_EMAIL before AF0FR registers. Verify delivery to an operator-controlled mailbox and test certificate recovery.
 - Confirm the opening date, clear operating frequencies, and planned event call before announcing them.
 - For a separate domain, update GCW_SITE_URL and backend allowed origins, configure the frontend API URL and make the AF0FR return links absolute. Serve Angular routes through the application entry point. Keep a backup of PostgreSQL when migrating.
 
